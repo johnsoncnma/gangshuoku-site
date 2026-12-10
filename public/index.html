@@ -503,6 +503,8 @@ tr:last-child td,tr:last-child th{border-bottom:0}
     <p class="fine" style="margin-top:8px">学费为非本地生全程学费，标“估”的是按官网每学分学费估算。标“参考译名”的中文课程名是本站翻译，官方名称以英文为准。截止日期默认显示非本地申请人适用的日期，多数课程滚动录取，额满会提前截止。英语要求为学校通用最低标准，部分课程更高；本科为全英文授课的申请人通常可以豁免。</p>
   </section>
 
+  <section id="pending-programmes" class="how" hidden aria-labelledby="pending-h"></section>
+
   <section class="how" aria-labelledby="how-h">
     <h2 id="how-h">自己申请有困难时，我们能做什么</h2>
     <p class="muted" style="margin:0;font-size:13.5px;line-height:1.65">上面的信息都可以免费查，能自己申请的不必找我们。学历、英语或专业卡住，或者没时间准备的，可以按下面的步骤来。</p>
@@ -794,13 +796,23 @@ function rowHTML(p) {
       <h3>${esc(p.zh || p.en)}${p.zh && p.zhRef ? '<span class="ref">参考译名</span>' : ""}${p.nonLocal === false ? '<span class="ref">不招非本地生</span>' : ""}${p.anyDisc === true ? '<span class="ref">可跨专业</span>' : p.anyDisc === false ? '<span class="ref">须相关专业</span>' : ""}</h3>
       ${p.zh && p.en ? `<div class="en">${esc(p.en)}${p.code ? " · " + esc(p.code) : ""}</div>` : ""}</div>
     <div class="cell fee"><span class="lbl">学费</span>${fee}<small>${p.feeLocal ? "本地生 " + money(p.feeLocal) : (p.fee ? "全程" : "")}</small></div>
-    <div class="cell"><span class="lbl">学制 · 语言</span>${esc(p.dur || "学制见官网")}<small>${modeTxt(p)} · ${p.moi ? esc(p.moi) + (p.moiAssumed ? "*" : "") : "语言见官网"}${schedShort(p) ? " · " + esc(schedShort(p)) : ""}${expShort(p) ? " · " + esc(expShort(p)) : ""}</small></div>
+    <div class="cell"><span class="lbl">学制 · 语言</span>${esc(p.dur || "学制见官网")}<small>${modeTxt(p)} · ${p.moi ? esc(p.moi) + (p.moiAssumed ? "*" : "") : "授课语言待核实"}${schedShort(p) ? " · " + esc(schedShort(p)) : ""}${expShort(p) ? " · " + esc(expShort(p)) : ""}</small></div>
     <div class="cell dl"><span class="lbl">申请截止</span>${pillHTML(s)}</div>
     <div class="acts">
       <button class="btn soft" type="button" data-act="detail" data-id="${esc(p.id)}" aria-expanded="${open}">${open ? "收起" : "详情"}</button>
       <button class="btn ${cmp.has(p.id) ? "on" : ""}" type="button" data-act="cmp" data-id="${esc(p.id)}" aria-pressed="${cmp.has(p.id)}">${cmp.has(p.id) ? "已加入对比" : "对比"}</button>
     </div>
   </div>${open ? detailHTML(p) : ""}</article>`;
+}
+function verifiedFieldsHTML(p) {
+  const checks = (p.checks || []).filter(c => c.date && c.fields && /^https:\/\//.test(c.url || ""));
+  return checks.length ? `<div class="wide"><h4>最近核实的资料与来源</h4><ul>${checks.map(c => `<li>${esc(c.date)} · ${esc(c.fields.join("、"))} · <a href="${esc(c.url)}" target="_blank" rel="noopener">校方依据</a></li>`).join("")}</ul><small class="muted">日期只对应上述核实项目，其他资料以课程说明及官网为准。</small></div>` : "";
+}
+function renderPendingProgrammes() {
+  const el = $("#pending-programmes"), rows = D.pending || [];
+  el.hidden = !rows.length;
+  if (!rows.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<h2 id="pending-h">新增课程核验进度</h2><p class="muted">以下课程已找到校方资料，但批准状态或入学条件仍需确认，暂不计入正式课程及申请匹配。</p><details><summary>查看 ${rows.length} 个待核实课程</summary><ul>${rows.map(p => `<li style="margin:14px 0"><b>${esc(p.zh)}</b> · ${esc(p.status)}<br><span class="muted">${esc(p.reason)}（核实日期：${esc(p.checked)}）</span>${/^https:\/\//.test(p.url || "") ? `<br><a href="${esc(p.url)}" target="_blank" rel="noopener">查看校方课程说明</a>` : ""}</li>`).join("")}</ul></details>`;
 }
 function detailHTML(p) {
   const sc = SCH[p.sch];
@@ -809,11 +821,11 @@ function detailHTML(p) {
   const fxl = p.fee && FX() ? `<br><span class="muted" style="font-size:12px">人民币按${esc(D.fx.src)} ${(D.fx.rate * 100).toFixed(2)} 换算（${esc(D.fx.time)}），仅供参考</span>` : "";
   const er = engReq(p);
   const eng = `<b>${esc(er.txt)}</b>` + (er.sub ? `<br><span class="muted" style="font-size:12px">${esc(er.sub)}</span>` : "") + (er.src ? `<br><span class="muted" style="font-size:12px">${er.src}</span>` : "");
-  const moiL = p.moi ? esc(p.moi) + (p.moiAssumed ? '<span class="muted" style="font-size:12px">（课程页未列明，该校课程一般以英文授课）</span>' : "") : '<span class="muted">官网课程页未列明</span>';
+  const moiL = p.moi ? esc(p.moi) + (p.moiAssumed ? '<span class="muted" style="font-size:12px">（课程页未列明，该校课程一般以英文授课）</span>' : "") : '<span class="muted">授课语言本站尚未核实，请查阅官网</span>';
   return `<div class="detail">
     <div><h4>申请截止（非本地申请人）</h4>${rounds}${p.open ? `<div>开放申请：<span class="num">${fmt(p.open)}</span></div>` : ""}${p._s.k === "urgent" ? `<button class="lnk" type="button" data-act="ask" data-id="${esc(p.id)}">快截止了、材料还没理清？把情况发给我们</button>` : ""}</div>
     <div><h4>学费（非本地生，全程）</h4>${feeL.join("<br>") || "见官网"}${fxl}</div>
-    <div><h4>上课方式</h4>${esc(modeTxt(p))}${p.dur ? " · " + esc(p.dur) : ""}
+    <div><h4>上课方式</h4>${esc(modeTxt(p))}${p.dur ? " · " + esc(p.dur) : ""}${p.intake ? `<br><b>入学批次：${esc(p.intake)}</b>` : ""}
       ${structTxt(p) ? `<br>${esc(structTxt(p))}` : ""}
       <br>${p.sched ? "上课时间：" + esc(schedTxt(p)) : '<span class="muted">上课时间：官网课程页未写明，以学系课表为准</span>'}
       ${p.credits && !p.struct ? '<br><span class="muted" style="font-size:12px">香港硕士一门课多为3学分（港大多为6学分），具体科目见官网课程页</span>' : ""}
@@ -822,10 +834,11 @@ function detailHTML(p) {
     <div><h4>入学要求</h4>学士学位或同等学历<br>跨专业申请：${discTxt(p)}<span class="muted" style="font-size:12px">；成绩等其他要求以课程页为准</span>${p.anyDisc === false ? `<br><button class="lnk" type="button" data-act="ask" data-id="${esc(p.id)}">本科专业不对口？发给我们确认算不算相关专业</button>` : ""}<br>英语：${eng}${er.k !== "none" && er.k !== "nl" && er.k !== "unk" ? `<br><button class="lnk" type="button" data-act="zhnoeng">没有英语成绩？看不设英语考试要求的课程</button>` : ""}<br>授课语言：${moiL}</div>
     <div><h4>学校</h4>${esc(sc.zh)}${rkTag(sc)}<br><span class="muted">${esc(D.types[sc.type])}</span></div>
     ${p.note ? `<div class="wide"><h4>备注</h4>${esc(p.note)}</div>` : ""}
+    ${verifiedFieldsHTML(p)}
     <div class="wide" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <a class="btn primary" href="${esc(p.url)}" target="_blank" rel="noopener">打开官网课程页</a>
       <button class="btn" type="button" data-act="ask" data-id="${esc(p.id)}">咨询这个课程</button>
-      <span class="muted" style="font-size:12px">核对日期 ${esc(p.chk || D.verified)}</span>
+      <span class="muted" style="font-size:12px">${p.checks ? "其他资料参考核对日期" : "核对日期"} ${esc(p.chk || D.verified)}</span>
     </div></div>`;
 }
 function renderList(reset) {
@@ -1087,7 +1100,7 @@ function init(data) {
   chips($("#f-cat"), cats, B.cat, () => renderList(true));
   chips($("#f-st"), [["urgent", "30天内截止"], ["open", "申请中"], ["soon", "未开放"], ["unknown", "日期见官网"]], B.st, () => renderList(true));
 
-  renderSchools(); renderList(true); renderCmpBar();
+  renderSchools(); renderList(true); renderCmpBar(); renderPendingProgrammes();
   showView(location.hash.slice(1));
 }
 
@@ -1124,3 +1137,4 @@ fetch("data.json?t=" + Math.floor(Date.now() / 3e5), { cache: "no-cache" }).then
 </script>
 </body>
 </html>
+
